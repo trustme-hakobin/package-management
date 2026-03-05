@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  id         String    @id @default(cuid())
+  name       String
+  nameKana   String?
+  phone      String?
+  postalCode String?
+  address    String?
+  email      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  sentPackages     Package[] @relation("Sender")
+  receivedPackages Package[] @relation("Recipient")
+
+  @@map("customers")
+}
+
+enum PackageStatus {
+  REGISTERED
+  PICKUP_SCANNED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  RETURNED
+}
+
+enum SizeClass {
+  SIZE_60
+  SIZE_80
+  SIZE_100
+  SIZE_120
+  SIZE_140
+  SIZE_160
+}
+
+model Package {
+  id                    String        @id @default(cuid())
+  slipNumber            String        @unique
+  senderId              String
+  recipientId           String
+  status                PackageStatus @default(REGISTERED)
+  weightKg              Float?
+  sizeClass             SizeClass?
+  notes                 String?
+  estimatedDeliveryDate DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  sender    Customer      @relation("Sender", fields: [senderId], references: [id])
+  recipient Customer      @relation("Recipient", fields: [recipientId], references: [id])
+  scans     ScanHistory[]
+
+  @@map("packages")
+}
+
+enum ScanType {
+  PICKUP
+  TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  RETURNED
+}
+
+model ScanHistory {
+  id           String   @id @default(cuid())
+  packageId    String
+  scanType     ScanType
+  locationName String?
+  latitude     Float?
+  longitude    Float?
+  scannedBy    String?
+  notes        String?
+  scannedAt    DateTime @default(now())
+
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@map("scan_history")
+}
