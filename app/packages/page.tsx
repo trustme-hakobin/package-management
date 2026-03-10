@@ -27,7 +27,13 @@ interface PackageItem {
   estimatedDeliveryDate: string | null;
   sender: { name: string };
   recipient: { name: string; address: string | null };
-  scans: { scannedAt: string; scanType: string }[];
+  scans: {
+    scannedAt: string;
+    scanType: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    locationName?: string | null;
+  }[];
 }
 
 function PackagesContent() {
@@ -117,11 +123,21 @@ function PackagesContent() {
                 <th className="text-left px-4 py-3 font-medium text-gray-600">送り主</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">配達予定日</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">ステータス</th>
+                <th className="text-left px-4 py-3 font-medium text-gray-600">配達完了位置</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600">登録日時</th>
               </tr>
             </thead>
             <tbody className="divide-y">
-              {packages.map((pkg) => (
+              {packages.map((pkg) => {
+                const latest = pkg.scans?.[0];
+                const showDeliveredLocation =
+                  pkg.status === "DELIVERED" &&
+                  latest?.scanType === "DELIVERED" &&
+                  latest.latitude !== null &&
+                  latest.latitude !== undefined &&
+                  latest.longitude !== null &&
+                  latest.longitude !== undefined;
+                return (
                 <tr
                   key={pkg.id}
                   className="hover:bg-gray-50 cursor-pointer"
@@ -143,11 +159,27 @@ function PackagesContent() {
                   <td className="px-4 py-3">
                     <PackageStatusBadge status={pkg.status} />
                   </td>
+                  <td className="px-4 py-3 text-xs">
+                    {showDeliveredLocation ? (
+                      <a
+                        href={`https://www.google.com/maps?q=${latest.latitude},${latest.longitude}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        地図で確認
+                      </a>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-gray-500 text-xs">
                     {format(new Date(pkg.createdAt), "M/d HH:mm", { locale: ja })}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}

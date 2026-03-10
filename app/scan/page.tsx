@@ -19,6 +19,8 @@ interface ScanResult {
   slipNumber?: string;
   newStatus?: string;
   error?: string;
+  code?: string;
+  heldBy?: string;
 }
 
 function ScanContent() {
@@ -108,11 +110,10 @@ function ScanContent() {
     return () => stopCamera();
   }, [stopCamera]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const postScan = useCallback(async (forceTakeover = false) => {
     if (!slipNumber.trim()) {
       setResult({ success: false, message: "伝票番号を入力してください" });
-      return;
+      return { ok: false as const, data: null };
     }
 
     setIsSubmitting(true);
@@ -122,6 +123,7 @@ function ScanContent() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        qrData: slipNumber.trim(),
         slipNumber: slipNumber.trim(),
         scanType,
         locationName: locationName || null,
@@ -129,6 +131,7 @@ function ScanContent() {
         longitude: lng,
         scannedBy: scannedBy || null,
         notes: notes || null,
+        forceTakeover,
       }),
     });
 
@@ -137,10 +140,24 @@ function ScanContent() {
       setResult({ success: true, message: data.message, slipNumber: data.slipNumber, newStatus: data.newStatus });
       setSlipNumber("");
       setNotes("");
-    } else {
-      setResult({ success: false, message: data.error || "エラーが発生しました" });
+      setIsSubmitting(false);
+      return { ok: true as const, data };
     }
+
+    setResult({ success: false, message: data.error || "エラーが発生しました", code: data.code, heldBy: data.heldBy });
     setIsSubmitting(false);
+    return { ok: false as const, data };
+  }, [slipNumber, scanType, locationName, lat, lng, scannedBy, notes]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const first = await postScan(false);
+    if (!first.ok && first.data?.code === "NEED_TAKEOVER_CONFIRMATION") {
+      const ok = window.confirm(`${first.data.error}\n\nOK: 引き継ぐ / キャンセル: 中止`);
+      if (ok) {
+        await postScan(true);
+      }
+    }
   };
 
   return (

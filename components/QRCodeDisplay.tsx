@@ -24,7 +24,7 @@ export function QRCodeDisplay({
     documentTitle: `伝票_${slipNumber}`,
   });
 
-  const qrUrl = `/api/qr/${slipNumber}`;
+  const qrUrl = `/api/qr/${slipNumber}?v=logo1`;
 
   return (
     <div>
@@ -38,14 +38,28 @@ export function QRCodeDisplay({
         </div>
 
         <div className="flex justify-center mb-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={qrUrl}
-            alt={`QRコード: ${slipNumber}`}
-            width={200}
-            height={200}
-            className="border border-gray-200"
-          />
+          <div className="relative w-[200px] h-[200px] border border-gray-200 bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={qrUrl}
+              alt={`QRコード: ${slipNumber}`}
+              width={200}
+              height={200}
+              className="block w-[200px] h-[200px]"
+            />
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="bg-white/95 rounded-md px-1.5 py-1 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/hakobin-logo.png"
+                  alt="HAKOBIN"
+                  width={96}
+                  height={23}
+                  className="block"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {(senderName || recipientName) && (
@@ -82,7 +96,7 @@ export function QRCodeDisplay({
         </button>
         <a
           href={qrUrl}
-          download={`qr_${slipNumber}.png`}
+          download={`qr_${slipNumber}.svg`}
           className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm"
         >
           <Download size={16} />
